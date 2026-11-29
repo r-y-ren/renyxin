@@ -53,7 +53,7 @@ const achievementsCollection = defineCollection({
 // Daily-log 集合（每日日志，兼容 Obsidian 导出格式）
 // 数据来源：src/content/daily-log/*.md，文件名格式为 YYYY-MM-DD.md
 // 消费方：
-//   index.astro → dailyLogs → ContributionGraph.tsx（热力图）
+//   index.astro → dailyLogs → 首页「最近日志」卡片
 //   src/pages/daily-log/[...slug].astro（详情页动态路由）
 // ──────────────────────────────────────────────────────────────────────────────
 const dailyLogCollection = defineCollection({

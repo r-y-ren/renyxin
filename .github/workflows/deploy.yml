@@ -20,8 +20,10 @@ jobs:
         with:
           node-version: 20
 
-      # 3. 安装依赖并编译网站
+      # 3. 安装依赖并编译网站（注入内置 GITHUB_TOKEN 以在构建期拉取最新 GitHub 贡献数据）
       - name: 安装依赖与打包 (Build)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           npm install
           npm run build

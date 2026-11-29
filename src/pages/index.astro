@@ -7,7 +7,7 @@
  *   首页     → Hero 英雄区（逐字标题 / 打字机 / 磁吸按钮 / 立绘传送门 / 计数）
  *   跑马灯   → 技能滚动字幕
  *   01 档案   → DraggableCharacter（pretext 文字绕排 + 可拖拽立绘）
- *   02 进程   → ContributionGraph 热力图 + 最近日志速览
+ *   02 进程   → ContributionGraph（GitHub 贡献热力图）+ 最近日志速览
  *   03 文章   → BlogGrid 博客卡片
  *   04 星图   → SkillConstellation 技能星座
  *   05 成就   → AchievementGrid 成就徽章
@@ -24,7 +24,10 @@ import ContributionGraph from '../components/ContributionGraph';
 import BlogGrid from '../components/BlogGrid';
 import AchievementGrid from '../components/AchievementGrid';
 import DraggableOutlook from '../components/DraggableOutlook';
-import type { DailyLogEntry } from '../components/ContributionGraph';
+import {
+  extractGitHubUsername,
+  loadGitHubContributions,
+} from '../lib/github-contributions';
 import { marked } from 'marked';
 
 // ── ① 博客与成就 ─────────────────────────────────────────────────────────────
@@ -64,9 +67,12 @@ const heroPlain = heroEntry!.body
   .trim();
 const heroIntro = heroPlain.slice(0, 110) + '…';
 
-// ── ④ 每日日志 ───────────────────────────────────────────────────────────────
+// ── ④ GitHub 贡献热力图 + 每日日志速览 ───────────────────────────────────────
+const githubUsername = extractGitHubUsername(footerLinks);
+const githubContributions = await loadGitHubContributions(githubUsername);
+
 const rawLogs = await getCollection('daily-log');
-const dailyLogs: DailyLogEntry[] = rawLogs.map((entry) => ({
+const dailyLogs = rawLogs.map((entry) => ({
   slug: entry.slug,
   date: (entry.data.date as Date).toISOString().slice(0, 10),
   title: entry.data.title,
@@ -179,16 +185,24 @@ const navItems = [
           <span class="section-coord">RA 05h 55m · DEC +07°</span>
         </div>
         <div id="contribution" class="reveal journey-graph">
-          <ContributionGraph client:load logs={dailyLogs} />
+          <ContributionGraph client:load data={githubContributions} />
         </div>
-        <div class="log-chips reveal" style="--d:.14s">
-          {sortedLogs.slice(0, 8).map((log) => (
-            <a class="log-chip" href={'/daily-log/' + log.slug}>
-              <span class="log-chip-date">{log.date.replace(/-/g, '.')}</span>
-              <span class="log-chip-title">{log.title}</span>
-            </a>
-          ))}
-        </div>
+        {sortedLogs.length > 0 && (
+          <div class="reveal" style="--d:.14s">
+            <div class="log-chips-head">
+              <span>最近日志</span>
+              <span class="log-chips-head-en">Recent Logs</span>
+            </div>
+            <div class="log-chips">
+              {sortedLogs.slice(0, 8).map((log) => (
+                <a class="log-chip" href={'/daily-log/' + log.slug}>
+                  <span class="log-chip-date">{log.date.replace(/-/g, '.')}</span>
+                  <span class="log-chip-title">{log.title}</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </section>
 

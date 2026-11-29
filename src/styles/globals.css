@@ -869,7 +869,7 @@
   border-radius: 24px;
   border: 1px solid var(--border);
   background: linear-gradient(160deg, rgba(22, 32, 60, 0.55), rgba(9, 14, 28, 0.72));
-  padding: 26px 22px 22px;
+  padding: 26px 24px 22px;
   overflow: hidden;
 }
 .journey-graph::before {
@@ -877,7 +877,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 220px;
-  background: radial-gradient(60% 100% at 50% 0%, rgba(230, 201, 143, 0.07), transparent 70%);
+  background: radial-gradient(60% 100% at 50% 0%, rgba(230, 201, 143, 0.08), transparent 70%);
   pointer-events: none;
 }
 .journey-graph .glass-panel {
@@ -889,12 +889,352 @@
   -webkit-backdrop-filter: none !important;
 }
 
+/* GitHub 贡献热力图（ContributionGraph.tsx） */
+.gh-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.gh-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.gh-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  color: var(--gold);
+  background: rgba(230, 201, 143, 0.1);
+  border: 1px solid rgba(230, 201, 143, 0.28);
+}
+.gh-handle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  background: rgba(151, 168, 200, 0.07);
+  border: 1px solid var(--border-soft);
+  text-decoration: none;
+  transition: color 0.25s, border-color 0.25s, background 0.25s;
+}
+.gh-handle:hover {
+  color: var(--gold);
+  border-color: rgba(230, 201, 143, 0.42);
+  background: rgba(230, 201, 143, 0.1);
+}
+.gh-subtitle {
+  font-size: 13px;
+  color: var(--text-dim);
+  letter-spacing: 0.05em;
+}
+.gh-total-num {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 年份切换胶囊 */
+.gh-range-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(6, 10, 20, 0.55);
+  border: 1px solid var(--border-soft);
+}
+.gh-range-tab {
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.gh-range-tab:hover {
+  color: var(--text);
+}
+.gh-range-tab.is-active {
+  color: #191206;
+  font-weight: 600;
+  background: linear-gradient(120deg, var(--gold), #f4e3bd);
+  box-shadow: 0 3px 12px rgba(230, 201, 143, 0.3);
+}
+
+/* 热力图画布与悬浮 Tooltip */
+.gh-stage {
+  position: relative;
+  padding-top: 2px;
+}
+.gh-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(230, 201, 143, 0.22) transparent;
+}
+.gh-svg {
+  display: block;
+  width: 100%;
+  min-width: 720px;
+  height: auto;
+  overflow: visible;
+}
+.gh-cell {
+  transition: fill 0.22s ease, stroke 0.16s ease, fill-opacity 0.22s ease;
+}
+.gh-tooltip-anchor {
+  position: absolute;
+  z-index: 25;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+}
+.gh-tooltip {
+  position: relative;
+  padding: 7px 12px;
+  border-radius: 11px;
+  background: rgba(7, 12, 26, 0.94);
+  border: 1px solid rgba(230, 201, 143, 0.44);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), 0 0 18px rgba(230, 201, 143, 0.12);
+  text-align: center;
+  white-space: nowrap;
+}
+.gh-tooltip::after {
+  content: "";
+  position: absolute;
+  left: calc(50% + var(--arrow-shift, 0px));
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  background: rgba(7, 12, 26, 0.94);
+  border-right: 1px solid rgba(230, 201, 143, 0.44);
+  border-bottom: 1px solid rgba(230, 201, 143, 0.44);
+  transform: translateX(-50%) rotate(45deg);
+}
+.gh-tooltip-count {
+  font-size: 12.5px;
+  color: var(--text);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.gh-tooltip-count strong {
+  color: var(--gold);
+  font-weight: 700;
+}
+.gh-tooltip-date {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+}
+
+/* 底部指标条与图例 */
+.gh-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(151, 168, 200, 0.09);
+}
+.gh-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  font-size: 12px;
+}
+.gh-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.gh-stat-btn {
+  padding: 2px 7px;
+  margin: -2px -7px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  transition: background 0.2s, border-color 0.2s;
+}
+.gh-stat-btn:hover {
+  background: rgba(230, 201, 143, 0.09);
+  border-color: rgba(230, 201, 143, 0.26);
+}
+.gh-stat-label {
+  color: var(--muted);
+  letter-spacing: 0.06em;
+}
+.gh-stat-value {
+  color: var(--gold);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.gh-stat-sub {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.gh-stat-sep {
+  color: rgba(151, 168, 200, 0.3);
+}
+
+.gh-legend-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+.gh-sync-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.gh-sync-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(230, 201, 143, 0.55);
+}
+.gh-sync-dot.is-live {
+  background: var(--cyan);
+  box-shadow: 0 0 8px rgba(138, 219, 232, 0.85);
+}
+.gh-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.gh-legend-swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+}
+
+/* 点击选中当日的详情条 */
+.gh-selected-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 15px;
+  border-radius: 14px;
+  background: rgba(6, 10, 20, 0.48);
+  border: 1px solid rgba(230, 201, 143, 0.25);
+}
+.gh-selected-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  flex-shrink: 0;
+}
+.gh-selected-pill {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--gold);
+  background: rgba(230, 201, 143, 0.1);
+  border: 1px solid rgba(230, 201, 143, 0.24);
+  font-variant-numeric: tabular-nums;
+}
+.gh-selected-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--cyan);
+  text-decoration: none;
+  letter-spacing: 0.05em;
+  transition: color 0.2s;
+}
+.gh-selected-link:hover {
+  color: var(--gold);
+}
+.gh-selected-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--border-soft);
+  background: rgba(151, 168, 200, 0.06);
+  color: var(--muted);
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.gh-selected-close:hover {
+  color: var(--gold);
+  border-color: rgba(230, 201, 143, 0.4);
+  background: rgba(230, 201, 143, 0.1);
+}
+
+@media (max-width: 639px) {
+  .journey-graph {
+    padding: 20px 16px 18px;
+  }
+  .gh-stats {
+    gap: 6px 14px;
+  }
+  .gh-stat-sep {
+    display: none;
+  }
+  .gh-legend-wrap {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
 /* 最近日志小卡片 */
+.log-chips-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--text-dim);
+}
+.log-chips-head-en {
+  font-size: 10.5px;
+  letter-spacing: 0.28em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
 .log-chips {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
   gap: 12px;
-  margin-top: 22px;
 }
 .log-chip {
   display: flex;
