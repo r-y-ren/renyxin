@@ -1922,6 +1922,117 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
+   观测屏 · 点阵星图（ObservatoryPlate）
+   全页星穹仍在底下；这块是近景仪器，画面由 dotmatrix.ts 每帧算出来。
+   ══════════════════════════════════════════════════════════════════════════ */
+.observatory {
+  padding-top: clamp(28px, 4vw, 48px);
+  padding-bottom: clamp(8px, 2vw, 16px);
+}
+.observatory .section-head {
+  margin-bottom: 18px;
+}
+.obs-plate {
+  margin: 0;
+}
+.obs-screen {
+  position: relative;
+  border-radius: 22px 22px 0 0;
+  overflow: hidden;
+  background: #060a14;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+}
+.obs-screen canvas {
+  display: block;
+  width: 100%;
+  height: clamp(240px, 36vw, 420px);
+  background: #060a14;
+}
+.obs-tick {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  z-index: 2;
+  pointer-events: none;
+  border: 1px solid rgba(230, 201, 143, 0.55);
+}
+.obs-tick.tl { top: 12px; left: 12px; border-right: none; border-bottom: none; }
+.obs-tick.tr { top: 12px; right: 12px; border-left: none; border-bottom: none; }
+.obs-tick.bl { bottom: 12px; left: 12px; border-right: none; border-top: none; }
+.obs-tick.br { bottom: 12px; right: 12px; border-left: none; border-top: none; }
+.obs-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 11px 16px 12px;
+  border: 1px solid var(--border);
+  border-radius: 0 0 22px 22px;
+  background: rgba(8, 12, 24, 0.82);
+  font-family: ui-monospace, Consolas, "Cascadia Mono", "Courier New", monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+.obs-live {
+  color: var(--cyan);
+  white-space: nowrap;
+}
+.obs-live::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 8px rgba(138, 219, 232, 0.85);
+  transform: translateY(-1px);
+  animation: obs-pulse 1.6s ease-in-out infinite;
+}
+.obs-plate.is-static .obs-live {
+  color: var(--muted);
+}
+.obs-plate.is-static .obs-live::before {
+  animation: none;
+  background: var(--muted);
+  box-shadow: none;
+}
+@keyframes obs-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+.obs-coord {
+  margin-left: auto;
+  text-align: right;
+}
+.obs-caption {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+}
+@media (max-width: 639px) {
+  .obs-hud {
+    letter-spacing: 0.06em;
+    font-size: 10px;
+    padding: 10px 12px;
+  }
+  .obs-caption {
+    letter-spacing: 0.08em;
+    line-height: 1.6;
+  }
+  .obs-screen canvas {
+    height: clamp(220px, 62vw, 320px);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
    无障碍：减少动态效果
    ══════════════════════════════════════════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {

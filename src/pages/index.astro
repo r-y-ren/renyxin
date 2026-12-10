@@ -24,6 +24,7 @@ import ContributionGraph from '../components/ContributionGraph';
 import BlogGrid from '../components/BlogGrid';
 import AchievementGrid from '../components/AchievementGrid';
 import DraggableOutlook from '../components/DraggableOutlook';
+import ObservatoryPlate from '../components/ObservatoryPlate';
 import {
   extractGitHubUsername,
   loadGitHubContributions,
@@ -132,6 +133,23 @@ const navItems = [
           imageSrc={heroEntry!.data.characterImage ?? '/pictures/胡桃.png'}
           imageAlt="角色立绘"
         />
+      </div>
+    </section>
+
+    <!-- ═══ 观测屏 · 点阵星图（时间当场绘制，不替代全页星穹） ═══ -->
+    <section id="observatory" class="observatory" aria-labelledby="observatory-title">
+      <div class="section-inner">
+        <div class="section-head reveal">
+          <span class="section-index">✦</span>
+          <h2 id="observatory-title" class="section-title">
+            观测屏 <span class="en">Plate</span>
+          </h2>
+          <div class="section-line"></div>
+          <span class="section-coord">COMPUTED · EACH FRAME</span>
+        </div>
+        <div class="reveal" style="--d:.08s">
+          <ObservatoryPlate client:load />
+        </div>
       </div>
     </section>
 
