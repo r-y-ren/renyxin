@@ -163,10 +163,11 @@ function meteorGlow(u: number, v: number, t: number, offset: number): number {
   const my = -0.78 + p * 1.15;
   const hx = u - mx;
   const hy = v - my;
+  // along 与速度同向：正值在头部前方。尾迹留在身后（along 为负）。
   const along = hx * -0.91 + hy * 0.42;
   const across = hx * 0.42 + hy * 0.91;
-  if (along < -0.015 || along > 0.46) return 0;
-  return Math.exp(-across * across * 1600) * Math.exp(-Math.max(0, along) * 6.5);
+  if (along > 0.015 || along < -0.46) return 0;
+  return Math.exp(-across * across * 1600) * Math.exp(Math.min(0, along) * 6.5);
 }
 
 export function buildMask(radius: number) {
@@ -204,9 +205,12 @@ export function paint(
   const ang = t * 0.07;
   const c = Math.cos(ang);
   const s = Math.sin(ang);
+  // sample() 把屏幕坐标转到银河北天。编目星要留在那片天区里，所以用逆旋转放回屏幕。
   for (let i = 0; i < CATALOG.length; i++) {
-    starX[i] = CATALOG[i][0] * c - CATALOG[i][1] * s;
-    starY[i] = CATALOG[i][0] * s + CATALOG[i][1] * c;
+    const sx = CATALOG[i][0];
+    const sy = CATALOG[i][1];
+    starX[i] = sx * c + sy * s;
+    starY[i] = -sx * s + sy * c;
   }
   const sweep = ((t * 1.05) % 6) - 3;
   const pulse = 0.55 + 0.45 * Math.sin(t * 2.7);
