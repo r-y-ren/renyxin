@@ -9,6 +9,7 @@ interface InitMsg {
   type: 'init';
   canvas: OffscreenCanvas;
   staticMode: boolean;
+  scene: number;
 }
 interface SizeMsg {
   type: 'size';
@@ -32,6 +33,7 @@ type InMsg = InitMsg | SizeMsg | VisibleMsg | StopMsg | ShowerMsg;
 let canvas: OffscreenCanvas | null = null;
 let ctx: OffscreenCanvasRenderingContext2D | null = null;
 let staticMode = false;
+let scene = 0;
 let stopped = false;
 let image: ImageData | null = null;
 let mask = new Int16Array();
@@ -57,7 +59,7 @@ function postStatus(fps: number | null) {
 
 function draw() {
   if (!canvas || !ctx || !image) return;
-  paint(image.data, bw, bh, cols, rows, pitch, ox, oy, mask, time());
+  paint(image.data, bw, bh, cols, rows, pitch, ox, oy, mask, time(), scene);
   ctx.putImageData(image, 0, 0);
   frames += 1;
   const now = performance.now();
@@ -119,6 +121,7 @@ self.onmessage = (event: MessageEvent<InMsg>) => {
   if (msg.type === 'init') {
     canvas = msg.canvas;
     staticMode = msg.staticMode;
+    scene = msg.scene || 0;
     ctx = canvas.getContext('2d', { alpha: false });
     return;
   }

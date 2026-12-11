@@ -132,8 +132,14 @@ const characterSrc = heroEntry?.data.characterImage ?? '/pictures/胡桃.png';
         initStarfield2D(canvas, prefersReduced),
       );
     if (dotSky) {
+      const asked = new URLSearchParams(window.location.search).get('bg');
+      const scene =
+        asked === 'day' || asked === 'sea' || asked === 'flowers' ? asked : 'night';
+      if (scene !== 'night') {
+        document.body.classList.add('dot-light', `dot-${scene}`);
+      }
       import('../scripts/dotmatrix').then(({ initDotMatrix }) =>
-        initDotMatrix(canvas, { staticMode: prefersReduced }),
+        initDotMatrix(canvas, { staticMode: prefersReduced, scene }),
       );
     } else if (prefersReduced) {
       void fallback2D();

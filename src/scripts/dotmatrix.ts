@@ -9,11 +9,21 @@
  *   prefers-reduced-motion 时只画一帧。页面隐藏时停掉循环。
  */
 
+export type DotScene = 'night' | 'day' | 'sea' | 'flowers';
+
 interface DotMatrixOptions {
   staticMode: boolean;
+  scene?: DotScene;
   statusEl?: HTMLElement | null;
   coordEl?: HTMLElement | null;
   frameEl?: HTMLElement | null;
+}
+
+export function sceneIndex(scene: DotScene | undefined): number {
+  if (scene === 'day') return 1;
+  if (scene === 'sea') return 2;
+  if (scene === 'flowers') return 3;
+  return 0;
 }
 
 export interface DotMatrixHandle {
@@ -44,6 +54,167 @@ function clampByte(v: number): number {
   if (v <= 0) return 0;
   if (v >= 1) return 255;
   return (v * 255 + 0.5) | 0;
+}
+
+function pack(r: number, g: number, b: number): number {
+  return (clampByte(r) << 16) | (clampByte(g) << 8) | clampByte(b);
+}
+
+/** 一团慢慢横移的云。边缘收得比较硬，点阵里才看得出形状。 */
+function cloud(u: number, v: number, drift: number, y: number, seed: number): number {
+  const span = 8;
+  let cx = u - drift - seed;
+  cx -= span * Math.floor(cx / span + 0.5);
+  const dy = v - y;
+  const puff = (dx: number, ox: number, oy: number, rx: number, ry: number) => {
+    const a = (dx - ox) / rx;
+    const b = (dy - oy) / ry;
+    const d = a * a + b * b;
+    return d >= 1 ? 0 : 1 - d;
+  };
+  const shape = Math.max(
+    puff(cx, 0, 0, 0.85, 0.22),
+    puff(cx, 0.42, -0.03, 0.55, 0.18),
+    puff(cx, -0.4, 0.02, 0.48, 0.16),
+  );
+  return shape;
+}
+
+function mix(base: number, target: number, k: number): number {
+  const a = k < 0 ? 0 : k > 1 ? 1 : k;
+  return base * (1 - a) + target * a;
+}
+
+/** 清新白天：浅蓝天空、暖阳、横移的白云。 */
+function sampleDay(u: number, v: number, ix: number, iy: number, t: number): number {
+  const down = (v + 1) * 0.5;
+  let r = 0.45 + down * 0.28;
+  let g = 0.72 + down * 0.12;
+  let b = 0.96 - down * 0.06;
+  const su = u - 1.15;
+  const sv = v + 0.55;
+  const sun = Math.exp(-(su * su * 2.8 + sv * sv * 3.6));
+  const halo = Math.exp(-(su * su * 0.45 + sv * sv * 0.7));
+  r = mix(r, 1, sun * 0.95);
+  g = mix(g, 0.86, sun * 0.9);
+  b = mix(b, 0.42, sun * 0.85);
+  r = mix(r, 1, halo * 0.28);
+  g = mix(g, 0.92, halo * 0.22);
+  b = mix(b, 0.7, halo * 0.12);
+  const puff = Math.min(
+    1,
+    Math.max(
+      cloud(u, v, t * 0.28, -0.46, -0.9),
+      cloud(u, v, t * 0.2, -0.12, 0.55),
+      cloud(u, v, t * 0.24, 0.22, 1.35),
+    ),
+  );
+  r = mix(r, 0.97, puff);
+  g = mix(g, 0.98, puff);
+  b = mix(b, 1, puff);
+  const n = hash2(ix, iy);
+  r += (n - 0.5) * 0.03;
+  return pack(r, g, b);
+}
+
+/** 海面：浅空在上，下面是深浅交替的浪和一条波光。 */
+function sampleSea(u: number, v: number, ix: number, iy: number, t: number): number {
+  const horizon = -0.28;
+  if (v < horizon) {
+    const sky = (v + 1) / (horizon + 1);
+    let r = 0.55 + (1 - sky) * 0.25;
+    let g = 0.78 + (1 - sky) * 0.1;
+    let b = 0.96;
+    const sun = Math.exp(-((u - 0.15) * (u - 0.15)) * 2.2 - (v + 0.7) * (v + 0.7) * 6);
+    r = mix(r, 1, sun);
+    g = mix(g, 0.9, sun);
+    b = mix(b, 0.55, sun);
+    return pack(r, g, b);
+  }
+  const depth = (v - horizon) / (1 - horizon);
+  const wave = Math.sin(v * 14 + t * 1.6) * 0.72 + Math.sin(u * 1.3 + v * 3.2 - t * 0.65) * 0.28;
+  const crest = 0.5 + 0.5 * wave;
+  let r = 0.01 + depth * 0.03;
+  let g = 0.22 + (1 - depth) * 0.16;
+  let b = 0.42 + (1 - depth) * 0.22;
+  const foam = crest > 0.48 ? Math.pow((crest - 0.48) / 0.52, 0.55) : 0;
+  r = mix(r, 0.82, foam);
+  g = mix(g, 0.95, foam);
+  b = mix(b, 1, foam);
+  const glitterX = 0.15 + Math.sin(v * 9 + t * 1.7) * 0.06;
+  const band = Math.exp(-((u - glitterX) * (u - glitterX)) * 22);
+  const spark = band * (0.35 + foam) * (0.4 + 0.6 * hash2(ix, iy + ((t * 7) | 0)));
+  r = mix(r, 1, spark);
+  g = mix(g, 0.96, spark);
+  b = mix(b, 0.75, spark * 0.8);
+  return pack(r, g, b);
+}
+
+const FLOWER_X = [1.05, 0.55, -0.15, -1.25, 1.4];
+const FLOWER_Y = [-0.15, 0.58, 0.72, 0.48, 0.22];
+const FLOWER_N = [6, 5, 7, 5, 6];
+const FLOWER_HUE = [0, 1, 2, 3, 0];
+const PETAL_R = [1, 1, 0.98, 0.78];
+const PETAL_G = [0.42, 0.58, 0.93, 0.46];
+const PETAL_B = [0.55, 0.32, 0.9, 0.92];
+
+/** 风里的花和往下飘的花瓣。花色盖住底色，所以花形能看出来。 */
+function sampleFlowers(u: number, v: number, ix: number, iy: number, t: number): number {
+  const down = (v + 1) * 0.5;
+  let r = 0.78 - down * 0.18;
+  let g = 0.86 - down * 0.02;
+  let b = 0.78 - down * 0.16;
+  r = mix(r, 0.45, down * 0.55);
+  g = mix(g, 0.72, down * 0.7);
+  b = mix(b, 0.4, down * 0.45);
+
+  for (let i = 0; i < 5; i++) {
+    const sway = Math.sin(t * 0.9 + i * 1.3) * 0.06;
+    const fx = FLOWER_X[i] + sway;
+    const fy = FLOWER_Y[i] + Math.cos(t * 0.7 + i) * 0.025;
+    const dx = u - fx;
+    const dy = v - fy;
+    const d2 = dx * dx + dy * dy;
+    if (dy > 0.02 && dy < 0.85 && dx * dx < 0.0012) {
+      r = mix(r, 0.16, 0.9);
+      g = mix(g, 0.48, 0.9);
+      b = mix(b, 0.18, 0.9);
+    }
+    const dist = Math.sqrt(d2);
+    if (dist > 0.42) continue;
+    const ang = Math.atan2(dy, dx) + Math.sin(t * 0.8 + i) * 0.2;
+    const lobes = Math.pow(0.5 + 0.5 * Math.sin(ang * FLOWER_N[i]), 0.65);
+    const radius = 0.05 + 0.22 * lobes;
+    if (dist > radius) continue;
+    const head = 1 - dist / radius;
+    const center = dist < 0.06 ? 1 - dist / 0.06 : 0;
+    const hue = FLOWER_HUE[i];
+    r = mix(r, PETAL_R[hue], Math.min(1, head * 1.15));
+    g = mix(g, PETAL_G[hue], Math.min(1, head * 1.15));
+    b = mix(b, PETAL_B[hue], Math.min(1, head * 1.15));
+    r = mix(r, 0.98, center);
+    g = mix(g, 0.78, center);
+    b = mix(b, 0.2, center);
+  }
+
+  for (let i = 0; i < 8; i++) {
+    const speed = 0.22 + (i % 4) * 0.06;
+    const py = ((i * 0.37 + t * speed) % 2.6) - 1.3;
+    const px = ((i * 1.63) % 5) - 2.4 + Math.sin(t * 1.4 + i) * 0.14;
+    const dx = u - px;
+    const dy = v - py;
+    const rot = Math.sin(t * 1.2 + i);
+    const lx = dx * 0.85 + dy * rot * 0.5;
+    const ly = dy * 0.85 - dx * rot * 0.5;
+    const petal = Math.exp(-(lx * lx * 28 + ly * ly * 90));
+    const hue = i % 4;
+    r = mix(r, PETAL_R[hue], petal);
+    g = mix(g, PETAL_G[hue], petal);
+    b = mix(b, PETAL_B[hue], petal);
+  }
+  const n = hash2(ix, iy);
+  r += (n - 0.5) * 0.02;
+  return pack(r, g, b);
 }
 
 /** 一个点的颜色。u/v 是画面坐标，ix/iy 是格子编号，t 是秒。 */
@@ -209,6 +380,10 @@ export function buildMask(radius: number) {
   return mask;
 }
 
+const GAP_R = [6, 28, 8, 54];
+const GAP_G = [10, 62, 32, 28];
+const GAP_B = [20, 92, 52, 42];
+
 export function paint(
   data: Uint8ClampedArray,
   bw: number,
@@ -220,22 +395,30 @@ export function paint(
   oy: number,
   mask: Int16Array,
   t: number,
+  scene = 0,
 ): void {
+  const gapR = GAP_R[scene] ?? 6;
+  const gapG = GAP_G[scene] ?? 10;
+  const gapB = GAP_B[scene] ?? 20;
   const u32 = new Uint32Array(data.buffer, data.byteOffset, data.length >> 2);
-  u32.fill((255 << 24) | (20 << 16) | (10 << 8) | 6);
+  u32.fill((255 << 24) | (gapB << 16) | (gapG << 8) | gapR);
 
-  const ang = t * 0.07;
-  const c = Math.cos(ang);
-  const s = Math.sin(ang);
-  // sample() 把屏幕坐标转到银河北天。编目星要留在那片天区里，所以用逆旋转放回屏幕。
-  for (let i = 0; i < CATALOG.length; i++) {
-    const sx = CATALOG[i][0];
-    const sy = CATALOG[i][1];
-    starX[i] = sx * c + sy * s;
-    starY[i] = -sx * s + sy * c;
+  let sweep = 0;
+  let pulse = 1;
+  if (scene === 0) {
+    const ang = t * 0.07;
+    const c = Math.cos(ang);
+    const s = Math.sin(ang);
+    // sample() 把屏幕坐标转到银河北天。编目星要留在那片天区里，所以用逆旋转放回屏幕。
+    for (let i = 0; i < CATALOG.length; i++) {
+      const sx = CATALOG[i][0];
+      const sy = CATALOG[i][1];
+      starX[i] = sx * c + sy * s;
+      starY[i] = -sx * s + sy * c;
+    }
+    sweep = ((t * 1.05) % 6) - 3;
+    pulse = 0.55 + 0.45 * Math.sin(t * 2.7);
   }
-  const sweep = ((t * 1.05) % 6) - 3;
-  const pulse = 0.55 + 0.45 * Math.sin(t * 2.7);
 
   const aspect = cols / Math.max(1, rows);
   for (let row = 0; row < rows; row++) {
@@ -243,7 +426,14 @@ export function paint(
     const cy = (oy + row * pitch) | 0;
     for (let col = 0; col < cols; col++) {
       const u = (col / Math.max(1, cols - 1) - 0.5) * 2 * aspect;
-      const color = sample(u, v, col, row, t, sweep, pulse);
+      const color =
+        scene === 1
+          ? sampleDay(u, v, col, row, t)
+          : scene === 2
+            ? sampleSea(u, v, col, row, t)
+            : scene === 3
+              ? sampleFlowers(u, v, col, row, t)
+              : sample(u, v, col, row, t, sweep, pulse);
       const cr = color >> 16;
       const cg = (color >> 8) & 255;
       const cb = color & 255;
@@ -254,9 +444,9 @@ export function paint(
         if (px < 0 || py < 0 || px >= bw || py >= bh) continue;
         const w = mask[k + 2] / 255;
         const i = (py * bw + px) << 2;
-        data[i] = (6 + (cr - 6) * w) | 0;
-        data[i + 1] = (10 + (cg - 10) * w) | 0;
-        data[i + 2] = (20 + (cb - 20) * w) | 0;
+        data[i] = (gapR + (cr - gapR) * w) | 0;
+        data[i + 1] = (gapG + (cg - gapG) * w) | 0;
+        data[i + 2] = (gapB + (cb - gapB) * w) | 0;
       }
     }
   }
@@ -327,10 +517,13 @@ export function initDotMatrix(canvas: HTMLCanvasElement, options: DotMatrixOptio
 }
 
 function startWorker(canvas: HTMLCanvasElement, options: DotMatrixOptions): DotMatrixHandle {
-  const { staticMode, statusEl, coordEl } = options;
+  const { staticMode, statusEl, coordEl, scene } = options;
   const worker = new Worker(new URL('./dotmatrix.worker.ts', import.meta.url), { type: 'module' });
   const offscreen = canvas.transferControlToOffscreen();
-  worker.postMessage({ type: 'init', canvas: offscreen, staticMode: !!staticMode }, [offscreen]);
+  worker.postMessage(
+    { type: 'init', canvas: offscreen, staticMode: !!staticMode, scene: sceneIndex(scene) },
+    [offscreen],
+  );
 
   const sendSize = () => {
     worker.postMessage({
@@ -455,7 +648,7 @@ function startOnMain(canvas: HTMLCanvasElement, options: DotMatrixOptions): DotM
 
   const draw = () => {
     if (!rebuild() || !image) return;
-    paint(image.data, bw, bh, cols, rows, pitch, ox, oy, mask, time());
+    paint(image.data, bw, bh, cols, rows, pitch, ox, oy, mask, time(), sceneIndex(options.scene));
     ctx.putImageData(image, 0, 0);
 
     frames += 1;

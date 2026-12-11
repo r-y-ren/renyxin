@@ -215,6 +215,61 @@ body.dot-sky .vignette {
   background:
     linear-gradient(180deg, rgba(4, 7, 16, 0.34), rgba(4, 7, 16, 0.5) 16%, rgba(4, 7, 16, 0.46) 78%, rgba(4, 7, 16, 0.58));
 }
+/* 浅色点阵（白天 / 海 / 花）：正文改成深色，导航和玻璃卡片仍用原来的浅字。 */
+body.dot-light {
+  color: #1b2a3a;
+  --text: #1b2a3a;
+  --text-dim: #3d5168;
+  --muted: #5c7086;
+  --gold: #8a5a22;
+  --gold-deep: #6e4518;
+  --gold-soft: rgba(138, 90, 34, 0.55);
+  --cyan: #0f6f7c;
+}
+body.dot-light .site-nav-pill,
+body.dot-light .nav-burger,
+body.dot-light .site-menu,
+body.dot-light .glass-card,
+body.dot-light .glass-panel,
+body.dot-light .glassmorphism,
+body.dot-light .journey-graph,
+body.dot-light .fab {
+  --text: #edf1f9;
+  --text-dim: #d7e0ec;
+  --muted: #a9b3c8;
+  --gold: #e6c98f;
+  --gold-deep: #b8936d;
+  --gold-soft: rgba(230, 201, 143, 0.55);
+  --cyan: #8adbe8;
+}
+body.dot-light .hero-title .grad {
+  background: linear-gradient(115deg, #163246 6%, #8a5a22 46%, #0f6f7c 94%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+body.dot-light [class*='text-genshin-light'] {
+  color: rgba(27, 42, 58, 0.84) !important;
+}
+body.dot-light .text-genshin-cyan {
+  color: #0c6572 !important;
+}
+body.dot-light .vignette {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22),
+    transparent 16%,
+    transparent 82%,
+    rgba(255, 255, 255, 0.14)
+  );
+}
+body.dot-light .aurora {
+  opacity: 0.22;
+  mix-blend-mode: soft-light;
+}
+body.dot-day .bg-stars { background: #d5eaf8; }
+body.dot-sea .bg-stars { background: #b7d4ea; }
+body.dot-flowers .bg-stars { background: #f6e4ea; }
 
 /* ══════════════════════════════════════════════════════════════════════════
    加载动画
