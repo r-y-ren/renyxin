@@ -5,7 +5,8 @@
  *   每一帧由时间当场算出来，再画成带暗缝的圆点阵列（不是图片、GIF 或视频）。
  *   画面是这站自己的夜空：银河带、星点闪烁、脉冲星涟漪、巡天扫描，
  *   色温沿用星野的金 / 青 / 紫，不借用任何外部景物。
- *   prefers-reduced-motion 时只画一帧。离开视口或页面隐藏时停掉循环。
+ *   首页用它铺满视口，不再叠一层 Three.js 星点。
+ *   prefers-reduced-motion 时只画一帧。页面隐藏时停掉循环。
  */
 
 interface DotMatrixOptions {
@@ -53,9 +54,9 @@ function sample(u: number, v: number, ix: number, iy: number, t: number, sweep: 
   const x = u * c - v * s;
   const y = u * s + v * c;
 
-  let r = 0.12;
-  let g = 0.15;
-  let b = 0.28;
+  let r = 0.24;
+  let g = 0.3;
+  let b = 0.5;
 
   const h = hash2(ix, iy);
   r += (h - 0.5) * 0.02;
@@ -70,9 +71,9 @@ function sample(u: number, v: number, ix: number, iy: number, t: number, sweep: 
   const milky = disk * arm * fil * (1 - 0.58 * dust);
   const fringe = disk * (1 - Math.min(1, milky * 1.15)) * 0.7;
 
-  r += milky * 0.95 + fringe * 0.32;
-  g += milky * 0.7 + fringe * 0.2;
-  b += milky * 0.32 + fringe * 0.7;
+  r += milky * 1.08 + fringe * 0.45;
+  g += milky * 0.84 + fringe * 0.3;
+  b += milky * 0.46 + fringe * 0.88;
 
   if (h > 0.975) {
     const ph = hash2(ix + 101, iy - 17) * Math.PI * 2;
@@ -143,29 +144,50 @@ function sample(u: number, v: number, ix: number, iy: number, t: number, sweep: 
   g += beam * 0.42;
   b += beam * 0.5;
 
-  const meteor = meteorGlow(u, v, t, 0) + meteorGlow(u, v, t, 3.1);
+  let meteor = meteorGlow(u, v, t, 0) + meteorGlow(u, v, t, 3.1);
+  const sinceShower = t - showerAnchor;
+  if (sinceShower >= 0 && sinceShower < 5.2) {
+    for (let i = 0; i < SHOWER_SLOPES.length; i++) {
+      meteor += meteorGlow(u, v, t, -showerAnchor + i * 0.28, SHOWER_SLOPES[i]);
+    }
+  }
   r += meteor * 1;
   g += meteor * 0.94;
   b += meteor * 0.72;
 
-  const vig = 1 / (1 + u * u * 0.07 + v * v * 0.28);
+  const vig = 1 / (1 + u * u * 0.02 + v * v * 0.05);
   return (clampByte(r * vig) << 16) | (clampByte(g * vig) << 8) | clampByte(b * vig);
 }
 
-/** 一颗沿对角掠过的流星。offset 让两颗错开，返回 0–1 亮度。 */
-function meteorGlow(u: number, v: number, t: number, offset: number): number {
+/** 页脚连点触发的一阵流星，斜率错开，避免叠在同一条线上。 */
+const SHOWER_SLOPES = [-0.55, -0.15, 0.2, 0.48, 0.82, 0.28];
+let showerAnchor = -1e9;
+
+/** 记录一场流星雨的开始时刻（秒）。绘制线程和主线程各记各的。 */
+export function noteMeteorShower(t: number): void {
+  showerAnchor = t;
+}
+
+/** 一颗沿对角掠过的流星。offset 让几颗错开，slope 改变下落方向。返回 0–1 亮度。 */
+function meteorGlow(u: number, v: number, t: number, offset: number, slope = 0.46): number {
   const period = 6.4;
   const phase = (t + offset) % period;
   const dur = 1.2;
-  if (phase > dur) return 0;
+  if (phase < 0 || phase > dur) return 0;
   const p = phase / dur;
-  const mx = 1.15 - p * 2.5;
-  const my = -0.78 + p * 1.15;
+  const span = 2.6;
+  const mx = 1.2 - p * span;
+  const my = -0.85 + p * span * slope;
   const hx = u - mx;
   const hy = v - my;
+  const vx = -span;
+  const vy = span * slope;
+  const len = Math.hypot(vx, vy) || 1;
+  const ux = vx / len;
+  const uy = vy / len;
   // along 与速度同向：正值在头部前方。尾迹留在身后（along 为负）。
-  const along = hx * -0.91 + hy * 0.42;
-  const across = hx * 0.42 + hy * 0.91;
+  const along = hx * ux + hy * uy;
+  const across = hx * -uy + hy * ux;
   if (along > 0.015 || along < -0.46) return 0;
   return Math.exp(-across * across * 1600) * Math.exp(Math.min(0, along) * 6.5);
 }
@@ -263,18 +285,18 @@ export interface GridLayout {
   radius: number;
 }
 
-/** 按 CSS 尺寸排点阵。点距大约每行 150 颗，总数封顶以免一帧算太久。 */
+/** 按 CSS 尺寸排点阵。全屏背景用更密的格子，总数封顶以免一帧算太久。 */
 export function layoutGrid(cssW: number, cssH: number, dpr: number): GridLayout | null {
   if (cssW < 8 || cssH < 8) return null;
-  const ratio = Math.min(dpr || 1, 1.5);
+  const ratio = Math.min(dpr || 1, 1.25);
   const bw = Math.max(1, Math.round(cssW * ratio));
   const bh = Math.max(1, Math.round(cssH * ratio));
-  let pitchCss = Math.max(5.25, Math.min(8, cssW / 150));
-  while ((cssW / pitchCss) * (cssH / pitchCss) > 11000) pitchCss += 0.35;
+  let pitchCss = Math.max(4.4, Math.min(6.2, Math.min(cssW, cssH) / 155));
+  while ((cssW / pitchCss) * (cssH / pitchCss) > 42000) pitchCss += 0.2;
   const cols = Math.max(8, Math.floor(cssW / pitchCss));
   const rows = Math.max(8, Math.floor(cssH / pitchCss));
   const pitch = Math.min(bw / cols, bh / rows);
-  const radius = Math.max(1.35, pitch * 0.36);
+  const radius = Math.max(1.45, pitch * 0.4);
   const gridW = (cols - 1) * pitch;
   const gridH = (rows - 1) * pitch;
   return {
@@ -329,6 +351,10 @@ function startWorker(canvas: HTMLCanvasElement, options: DotMatrixOptions): DotM
   worker.onerror = (event) => {
     console.error('观测屏线程失败', event.message);
   };
+  const shower = () => worker.postMessage({ type: 'shower' });
+  const host = window as unknown as { __meteorShower?: () => void };
+  host.__meteorShower = shower;
+
   worker.onmessage = (event: MessageEvent<{ fps: number | null; sky: string }>) => {
     const { fps, sky } = event.data;
     if (statusEl) statusEl.textContent = fps == null ? 'STATIC · 减弱动效' : `LIVE · ${fps} FPS`;
@@ -365,6 +391,7 @@ function startWorker(canvas: HTMLCanvasElement, options: DotMatrixOptions): DotM
       io.disconnect();
       ro.disconnect();
       document.removeEventListener('visibilitychange', onVis);
+      if (host.__meteorShower === shower) delete host.__meteorShower;
       worker.postMessage({ type: 'stop' });
       worker.terminate();
     },
@@ -405,33 +432,26 @@ function startOnMain(canvas: HTMLCanvasElement, options: DotMatrixOptions): DotM
   };
 
   const rebuild = () => {
-    const cssW = canvas.clientWidth;
-    const cssH = canvas.clientHeight;
-    if (cssW < 8 || cssH < 8) return false;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const nextW = Math.max(1, Math.round(cssW * dpr));
-    const nextH = Math.max(1, Math.round(cssH * dpr));
-    if (nextW === bw && nextH === bh && image) return true;
-
-    bw = nextW;
-    bh = nextH;
+    const grid = layoutGrid(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio || 1);
+    if (!grid) return false;
+    if (grid.bw === bw && grid.bh === bh && image) return true;
+    bw = grid.bw;
+    bh = grid.bh;
+    cols = grid.cols;
+    rows = grid.rows;
+    pitch = grid.pitch;
+    ox = grid.ox;
+    oy = grid.oy;
     canvas.width = bw;
     canvas.height = bh;
-
-    let pitchCss = Math.max(5.25, Math.min(8, cssW / 150));
-    while ((cssW / pitchCss) * (cssH / pitchCss) > 11000) pitchCss += 0.35;
-    cols = Math.max(8, Math.floor(cssW / pitchCss));
-    rows = Math.max(8, Math.floor(cssH / pitchCss));
-    pitch = Math.min(bw / cols, bh / rows);
-    const radius = Math.max(1.35, pitch * 0.36);
-    mask = buildMask(radius);
-    const gridW = (cols - 1) * pitch;
-    const gridH = (rows - 1) * pitch;
-    ox = (bw - gridW) / 2;
-    oy = (bh - gridH) / 2;
+    mask = buildMask(grid.radius);
     image = ctx.createImageData(bw, bh);
     return true;
   };
+
+  const shower = () => noteMeteorShower(time());
+  const host = window as unknown as { __meteorShower?: () => void };
+  host.__meteorShower = shower;
 
   const draw = () => {
     if (!rebuild() || !image) return;
@@ -508,6 +528,7 @@ function startOnMain(canvas: HTMLCanvasElement, options: DotMatrixOptions): DotM
       io.disconnect();
       ro.disconnect();
       document.removeEventListener('visibilitychange', onVis);
+      if (host.__meteorShower === shower) delete host.__meteorShower;
     },
   };
 }

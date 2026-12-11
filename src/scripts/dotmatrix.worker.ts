@@ -1,10 +1,9 @@
 /**
  * src/scripts/dotmatrix.worker.ts
  * ──────────────────────────────────────────────────────────────────────────────
- * 观测屏的绘制线程。点阵和全页 Three.js 星穹分开走，
- * 主线程被星野占住时，这里仍按时间往下算。
+ * 首页点阵背景的绘制线程。不和主线程上的页面脚本抢时间。
  */
-import { buildMask, formatSky, layoutGrid, paint } from './dotmatrix';
+import { buildMask, formatSky, layoutGrid, noteMeteorShower, paint } from './dotmatrix';
 
 interface InitMsg {
   type: 'init';
@@ -24,8 +23,11 @@ interface VisibleMsg {
 interface StopMsg {
   type: 'stop';
 }
+interface ShowerMsg {
+  type: 'shower';
+}
 
-type InMsg = InitMsg | SizeMsg | VisibleMsg | StopMsg;
+type InMsg = InitMsg | SizeMsg | VisibleMsg | StopMsg | ShowerMsg;
 
 let canvas: OffscreenCanvas | null = null;
 let ctx: OffscreenCanvasRenderingContext2D | null = null;
@@ -126,6 +128,10 @@ self.onmessage = (event: MessageEvent<InMsg>) => {
   }
   if (msg.type === 'visible') {
     setRunning(msg.on);
+    return;
+  }
+  if (msg.type === 'shower') {
+    noteMeteorShower(time());
     return;
   }
   if (msg.type === 'stop') {

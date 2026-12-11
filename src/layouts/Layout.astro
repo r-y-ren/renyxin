@@ -6,7 +6,7 @@
  * 统一提供：
  *   1. HTML 文档结构（head meta / favicon / title）
  *   2. 全局样式注入（src/styles/globals.css）
- *   3. 三层动态背景：极光光晕（CSS） + Canvas 星野 v2（景深星场/星芒/流星） + 指针光斑
+ *   3. 三层动态背景：极光光晕（CSS） + 全屏星野或首页点阵 + 指针光斑
  *   4. 加载动画（R·monogram + 进度条，载入后淡出）
  *   5. 顶部滚动进度条 + 自定义光标 + 星光拖尾（仅精细指针设备）
  *   6. 背景音乐（律动频谱）+ 音效开关 + 星尘挑战小游戏入口 + 回到顶部
@@ -19,9 +19,11 @@ import { sfx } from '../scripts/sfx';
 
 interface Props {
   title: string;
+  /** 首页：用点阵铺满视口，不再启动 Three.js / 2D 星野 */
+  dotBackground?: boolean;
 }
 
-const { title } = Astro.props;
+const { title, dotBackground = false } = Astro.props;
 // 游戏立绘与 Hero 保持同源
 const heroEntry = await getEntry('site-info', 'hero');
 const characterSrc = heroEntry?.data.characterImage ?? '/pictures/胡桃.png';
@@ -43,7 +45,7 @@ const characterSrc = heroEntry?.data.characterImage ?? '/pictures/胡桃.png';
     <meta name="description" content="千心の鱼的个人星穹档案 —— 技术栈 / 博客 / 成就 / 每日进程" />
     <title>{title}</title>
   </head>
-  <body>
+  <body class={dotBackground ? 'dot-sky' : undefined}>
     <!-- ═══ 背景层 ═══ -->
     <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
     <canvas id="bg-stars" class="bg-stars" aria-hidden="true"></canvas>
@@ -121,14 +123,19 @@ const characterSrc = heroEntry?.data.characterImage ?? '/pictures/胡桃.png';
   }
   setTimeout(hidePreloader, 2800); // 兜底：最迟 2.8s 放行
 
-  // ── 2. 背景星穹：Three.js 3D 星野优先，失败/减弱动效时降级 2D 星野 ────────
+  // ── 2. 背景：首页是点阵夜空；其余页面仍是 Three.js，失败时降级 2D 星野 ──
   const canvas = document.getElementById('bg-stars');
+  const dotSky = document.body.classList.contains('dot-sky');
   if (canvas && canvas instanceof HTMLCanvasElement) {
     const fallback2D = () =>
       import('../scripts/starfield2d').then(({ initStarfield2D }) =>
         initStarfield2D(canvas, prefersReduced),
       );
-    if (prefersReduced) {
+    if (dotSky) {
+      import('../scripts/dotmatrix').then(({ initDotMatrix }) =>
+        initDotMatrix(canvas, { staticMode: prefersReduced }),
+      );
+    } else if (prefersReduced) {
       void fallback2D();
     } else {
       import('../scripts/universe3d')
