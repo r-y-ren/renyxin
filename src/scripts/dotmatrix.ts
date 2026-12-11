@@ -60,24 +60,24 @@ function pack(r: number, g: number, b: number): number {
   return (clampByte(r) << 16) | (clampByte(g) << 8) | clampByte(b);
 }
 
-/** 一团慢慢横移的云。边缘收得比较硬，点阵里才看得出形状。 */
+/** 一团慢慢横移的云。几团圆边叠在一起，点阵里能看出白云的外形。 */
 function cloud(u: number, v: number, drift: number, y: number, seed: number): number {
   const span = 8;
   let cx = u - drift - seed;
   cx -= span * Math.floor(cx / span + 0.5);
   const dy = v - y;
-  const puff = (dx: number, ox: number, oy: number, rx: number, ry: number) => {
-    const a = (dx - ox) / rx;
+  const puff = (ox: number, oy: number, rx: number, ry: number) => {
+    const a = (cx - ox) / rx;
     const b = (dy - oy) / ry;
     const d = a * a + b * b;
-    return d >= 1 ? 0 : 1 - d;
+    return d >= 1 ? 0 : 1 - d * d;
   };
-  const shape = Math.max(
-    puff(cx, 0, 0, 0.85, 0.22),
-    puff(cx, 0.42, -0.03, 0.55, 0.18),
-    puff(cx, -0.4, 0.02, 0.48, 0.16),
+  return Math.max(
+    puff(0, 0, 0.62, 0.28),
+    puff(0.4, 0.02, 0.46, 0.24),
+    puff(-0.38, 0.03, 0.4, 0.22),
+    puff(0.16, -0.1, 0.34, 0.2),
   );
-  return shape;
 }
 
 function mix(base: number, target: number, k: number): number {
@@ -85,68 +85,91 @@ function mix(base: number, target: number, k: number): number {
   return base * (1 - a) + target * a;
 }
 
-/** 清新白天：浅蓝天空、暖阳、横移的白云。 */
+/** 清新白天：明亮的蓝天、清楚的圆白云、一颗暖太阳。 */
 function sampleDay(u: number, v: number, ix: number, iy: number, t: number): number {
   const down = (v + 1) * 0.5;
-  let r = 0.45 + down * 0.28;
-  let g = 0.72 + down * 0.12;
-  let b = 0.96 - down * 0.06;
-  const su = u - 1.15;
-  const sv = v + 0.55;
-  const sun = Math.exp(-(su * su * 2.8 + sv * sv * 3.6));
-  const halo = Math.exp(-(su * su * 0.45 + sv * sv * 0.7));
-  r = mix(r, 1, sun * 0.95);
-  g = mix(g, 0.86, sun * 0.9);
-  b = mix(b, 0.42, sun * 0.85);
-  r = mix(r, 1, halo * 0.28);
-  g = mix(g, 0.92, halo * 0.22);
-  b = mix(b, 0.7, halo * 0.12);
-  const puff = Math.min(
-    1,
-    Math.max(
-      cloud(u, v, t * 0.28, -0.46, -0.9),
-      cloud(u, v, t * 0.2, -0.12, 0.55),
-      cloud(u, v, t * 0.24, 0.22, 1.35),
-    ),
+  let r = 0.32 + down * 0.28;
+  let g = 0.64 + down * 0.14;
+  let b = 0.94 - down * 0.02;
+  const su = u - 1.05;
+  const sv = v + 0.62;
+  const sd = Math.hypot(su, sv);
+  if (sd < 0.16) {
+    r = 1;
+    g = 0.9;
+    b = 0.45;
+  } else {
+    const halo = Math.max(0, 1 - (sd - 0.16) / 0.55);
+    r = mix(r, 1, halo * 0.55);
+    g = mix(g, 0.92, halo * 0.4);
+    b = mix(b, 0.62, halo * 0.2);
+  }
+  const puff = Math.max(
+    cloud(u, v, t * 0.16, -0.55, -1.05),
+    cloud(u, v, t * 0.12, -0.18, 0.15),
+    cloud(u, v, t * 0.14, 0.22, 1.2),
   );
-  r = mix(r, 0.97, puff);
-  g = mix(g, 0.98, puff);
-  b = mix(b, 1, puff);
+  if (puff > 0) {
+    const shade = Math.max(0, (v - (-0.55)) * 0.15);
+    r = mix(r, 1 - shade * 0.08, puff);
+    g = mix(g, 1 - shade * 0.06, puff);
+    b = mix(b, 1 - shade * 0.02, puff);
+  }
   const n = hash2(ix, iy);
-  r += (n - 0.5) * 0.03;
+  r += (n - 0.5) * 0.02;
   return pack(r, g, b);
 }
 
-/** 海面：浅空在上，下面是深浅交替的浪和一条波光。 */
+/** 海面：清楚的海平线，下面是一道道弯着走的浪和浪上的闪光。 */
 function sampleSea(u: number, v: number, ix: number, iy: number, t: number): number {
-  const horizon = -0.28;
+  const horizon = -0.34;
   if (v < horizon) {
-    const sky = (v + 1) / (horizon + 1);
-    let r = 0.55 + (1 - sky) * 0.25;
-    let g = 0.78 + (1 - sky) * 0.1;
-    let b = 0.96;
-    const sun = Math.exp(-((u - 0.15) * (u - 0.15)) * 2.2 - (v + 0.7) * (v + 0.7) * 6);
-    r = mix(r, 1, sun);
-    g = mix(g, 0.9, sun);
-    b = mix(b, 0.55, sun);
+    const sky = (horizon - v) / (horizon + 1);
+    let r = 0.62 + sky * 0.2;
+    let g = 0.82 + sky * 0.08;
+    let b = 0.98;
+    const sd = Math.hypot(u - 0.2, v + 0.72);
+    if (sd < 0.12) {
+      r = 1;
+      g = 0.93;
+      b = 0.55;
+    } else {
+      const halo = Math.max(0, 1 - (sd - 0.12) / 0.4);
+      r = mix(r, 1, halo * 0.45);
+      g = mix(g, 0.9, halo * 0.3);
+    }
     return pack(r, g, b);
   }
-  const depth = (v - horizon) / (1 - horizon);
-  const wave = Math.sin(v * 14 + t * 1.6) * 0.72 + Math.sin(u * 1.3 + v * 3.2 - t * 0.65) * 0.28;
-  const crest = 0.5 + 0.5 * wave;
-  let r = 0.01 + depth * 0.03;
-  let g = 0.22 + (1 - depth) * 0.16;
-  let b = 0.42 + (1 - depth) * 0.22;
-  const foam = crest > 0.48 ? Math.pow((crest - 0.48) / 0.52, 0.55) : 0;
-  r = mix(r, 0.82, foam);
-  g = mix(g, 0.95, foam);
+  const depth = (v - horizon) / (1.15 - horizon);
+  let r = 0.02 + depth * 0.05;
+  let g = 0.34 - depth * 0.12;
+  let b = 0.62 - depth * 0.18;
+  let foam = 0;
+  for (let i = 0; i < 5; i++) {
+    const base = horizon + 0.1 + i * 0.24;
+    const crestY =
+      base +
+      Math.sin(u * (1.7 + i * 0.12) + t * (0.7 + i * 0.05)) * 0.055 +
+      Math.sin(u * 3.1 - t * 0.85 + i * 1.7) * 0.028;
+    const d = Math.abs(v - crestY);
+    if (d < 0.045) {
+      foam = Math.max(foam, 1 - d / 0.045);
+    } else if (v > crestY && v - crestY < 0.1) {
+      const face = 1 - (v - crestY) / 0.1;
+      g = mix(g, 0.55, face * 0.45);
+      b = mix(b, 0.82, face * 0.45);
+    }
+  }
+  r = mix(r, 0.92, foam);
+  g = mix(g, 0.98, foam);
   b = mix(b, 1, foam);
-  const glitterX = 0.15 + Math.sin(v * 9 + t * 1.7) * 0.06;
-  const band = Math.exp(-((u - glitterX) * (u - glitterX)) * 22);
-  const spark = band * (0.35 + foam) * (0.4 + 0.6 * hash2(ix, iy + ((t * 7) | 0)));
-  r = mix(r, 1, spark);
-  g = mix(g, 0.96, spark);
-  b = mix(b, 0.75, spark * 0.8);
+  const sparkle =
+    foam *
+    (hash2(ix, iy + ((t * 8) | 0)) > 0.72 ? 1 : 0) *
+    (0.5 + 0.5 * Math.sin(u * 9 + t * 3));
+  r = mix(r, 1, sparkle);
+  g = mix(g, 1, sparkle);
+  b = mix(b, 0.85, sparkle);
   return pack(r, g, b);
 }
 
@@ -158,62 +181,82 @@ const PETAL_R = [1, 1, 0.98, 0.78];
 const PETAL_G = [0.42, 0.58, 0.93, 0.46];
 const PETAL_B = [0.55, 0.32, 0.9, 0.92];
 
-/** 风里的花和往下飘的花瓣。花色盖住底色，所以花形能看出来。 */
-function sampleFlowers(u: number, v: number, ix: number, iy: number, t: number): number {
+function ellipse(x: number, y: number, rx: number, ry: number): boolean {
+  const a = x / rx;
+  const b = y / ry;
+  return a * a + b * b <= 1;
+}
+
+/** 风里的花：分开的花瓣、花心、绿茎和叶子，再加上飘落的花瓣。 */
+function sampleFlowers(u: number, v: number, _ix: number, _iy: number, t: number): number {
   const down = (v + 1) * 0.5;
-  let r = 0.78 - down * 0.18;
-  let g = 0.86 - down * 0.02;
-  let b = 0.78 - down * 0.16;
-  r = mix(r, 0.45, down * 0.55);
-  g = mix(g, 0.72, down * 0.7);
-  b = mix(b, 0.4, down * 0.45);
+  let r = 0.9 - down * 0.28;
+  let g = 0.94 - down * 0.08;
+  let b = 0.86 - down * 0.28;
+  r = mix(r, 0.55, down * 0.65);
+  g = mix(g, 0.78, down * 0.8);
+  b = mix(b, 0.48, down * 0.5);
 
   for (let i = 0; i < 5; i++) {
-    const sway = Math.sin(t * 0.9 + i * 1.3) * 0.06;
+    const sway = Math.sin(t * 0.85 + i * 1.4) * 0.05;
     const fx = FLOWER_X[i] + sway;
-    const fy = FLOWER_Y[i] + Math.cos(t * 0.7 + i) * 0.025;
+    const fy = FLOWER_Y[i] + Math.cos(t * 0.6 + i) * 0.02;
     const dx = u - fx;
     const dy = v - fy;
-    const d2 = dx * dx + dy * dy;
-    if (dy > 0.02 && dy < 0.85 && dx * dx < 0.0012) {
-      r = mix(r, 0.16, 0.9);
-      g = mix(g, 0.48, 0.9);
-      b = mix(b, 0.18, 0.9);
+    if (dy > 0.04 && dy < 0.9 && Math.abs(dx) < 0.018) {
+      r = 0.18;
+      g = 0.52;
+      b = 0.2;
     }
-    const dist = Math.sqrt(d2);
-    if (dist > 0.42) continue;
-    const ang = Math.atan2(dy, dx) + Math.sin(t * 0.8 + i) * 0.2;
-    const lobes = Math.pow(0.5 + 0.5 * Math.sin(ang * FLOWER_N[i]), 0.65);
-    const radius = 0.05 + 0.22 * lobes;
-    if (dist > radius) continue;
-    const head = 1 - dist / radius;
-    const center = dist < 0.06 ? 1 - dist / 0.06 : 0;
+    if (dy > 0.12 && dy < 0.28 && ellipse(dx - 0.06, dy - 0.18, 0.07, 0.03)) {
+      r = 0.28;
+      g = 0.62;
+      b = 0.28;
+    }
+    if (dy > 0.16 && dy < 0.32 && ellipse(dx + 0.06, dy - 0.22, 0.07, 0.03)) {
+      r = 0.24;
+      g = 0.58;
+      b = 0.24;
+    }
+    if (dx * dx + dy * dy > 0.2) continue;
     const hue = FLOWER_HUE[i];
-    r = mix(r, PETAL_R[hue], Math.min(1, head * 1.15));
-    g = mix(g, PETAL_G[hue], Math.min(1, head * 1.15));
-    b = mix(b, PETAL_B[hue], Math.min(1, head * 1.15));
-    r = mix(r, 0.98, center);
-    g = mix(g, 0.78, center);
-    b = mix(b, 0.2, center);
+    const n = FLOWER_N[i];
+    const spin = Math.sin(t * 0.5 + i) * 0.15;
+    for (let p = 0; p < n; p++) {
+      const ang = (p / n) * Math.PI * 2 + spin;
+      const px = Math.cos(ang) * 0.1;
+      const py = Math.sin(ang) * 0.1;
+      const lx = (dx - px) * Math.cos(ang) + (dy - py) * Math.sin(ang);
+      const ly = -(dx - px) * Math.sin(ang) + (dy - py) * Math.cos(ang);
+      if (ellipse(lx, ly, 0.085, 0.042)) {
+        r = PETAL_R[hue];
+        g = PETAL_G[hue];
+        b = PETAL_B[hue];
+      }
+    }
+    if (dx * dx + dy * dy < 0.0036) {
+      r = 0.98;
+      g = 0.78;
+      b = 0.22;
+    }
   }
 
-  for (let i = 0; i < 8; i++) {
-    const speed = 0.22 + (i % 4) * 0.06;
-    const py = ((i * 0.37 + t * speed) % 2.6) - 1.3;
-    const px = ((i * 1.63) % 5) - 2.4 + Math.sin(t * 1.4 + i) * 0.14;
+  for (let i = 0; i < 9; i++) {
+    const speed = 0.2 + (i % 3) * 0.07;
+    const py = ((i * 0.41 + t * speed) % 2.5) - 1.25;
+    const px = ((i * 1.37) % 4.6) - 2.3 + Math.sin(t * 1.3 + i) * 0.1;
+    const rot = t * 1.1 + i;
     const dx = u - px;
     const dy = v - py;
-    const rot = Math.sin(t * 1.2 + i);
-    const lx = dx * 0.85 + dy * rot * 0.5;
-    const ly = dy * 0.85 - dx * rot * 0.5;
-    const petal = Math.exp(-(lx * lx * 28 + ly * ly * 90));
-    const hue = i % 4;
-    r = mix(r, PETAL_R[hue], petal);
-    g = mix(g, PETAL_G[hue], petal);
-    b = mix(b, PETAL_B[hue], petal);
+    const lx = dx * Math.cos(rot) + dy * Math.sin(rot);
+    const ly = -dx * Math.sin(rot) + dy * Math.cos(rot);
+    if (ellipse(lx, ly, 0.055, 0.026)) {
+      const hue = i % 4;
+      r = PETAL_R[hue];
+      g = PETAL_G[hue];
+      b = PETAL_B[hue];
+    }
   }
-  const n = hash2(ix, iy);
-  r += (n - 0.5) * 0.02;
   return pack(r, g, b);
 }
 
@@ -380,9 +423,9 @@ export function buildMask(radius: number) {
   return mask;
 }
 
-const GAP_R = [6, 28, 8, 54];
-const GAP_G = [10, 62, 32, 28];
-const GAP_B = [20, 92, 52, 42];
+const GAP_R = [6, 96, 14, 78];
+const GAP_G = [10, 148, 52, 102];
+const GAP_B = [20, 182, 90, 64];
 
 export function paint(
   data: Uint8ClampedArray,

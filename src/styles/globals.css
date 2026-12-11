@@ -242,17 +242,58 @@ body.dot-light .fab {
   --gold-soft: rgba(230, 201, 143, 0.55);
   --cyan: #8adbe8;
 }
-body.dot-light .hero-title .grad {
-  background: linear-gradient(115deg, #163246 6%, #8a5a22 46%, #0f6f7c 94%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+body.dot-light .page {
+  color: #121a24;
+  text-shadow:
+    0 0 1px #fff,
+    0 0 10px rgba(255, 255, 255, 0.92);
+}
+body.dot-light .site-nav,
+body.dot-light .nav-burger,
+body.dot-light .site-menu,
+body.dot-light .fab,
+body.dot-light .glass-card,
+body.dot-light .glass-panel,
+body.dot-light .glassmorphism,
+body.dot-light .journey-graph,
+body.dot-light .btn {
+  text-shadow: none;
+}
+body.dot-light .hero-title .grad,
+body.dot-light .text-gold-grad,
+body.dot-light .text-genshin-gradient {
+  background: none !important;
+  -webkit-text-fill-color: #10202c !important;
+  color: #10202c !important;
+}
+body.dot-light .text-gold-grad,
+body.dot-light .text-genshin-gradient {
+  -webkit-text-fill-color: #6a3e10 !important;
+  color: #6a3e10 !important;
 }
 body.dot-light [class*='text-genshin-light'] {
-  color: rgba(27, 42, 58, 0.84) !important;
+  color: #1a2836 !important;
 }
-body.dot-light .text-genshin-cyan {
-  color: #0c6572 !important;
+body.dot-light .text-genshin-cyan,
+body.dot-light .hero-kicker,
+body.dot-light .stat-label,
+body.dot-light .text-muted,
+body.dot-light .hero-socials-label,
+body.dot-light .section-title,
+body.dot-light .section-title .en,
+body.dot-light .section-coord,
+body.dot-light .marquee-item,
+body.dot-light .footer-copy,
+body.dot-light .footer-sign,
+body.dot-light .log-chip,
+body.dot-light .log-chip-date,
+body.dot-light .log-chips-head {
+  color: #1a2836 !important;
+}
+body.dot-light .hero-social {
+  color: #1a2836;
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(16, 32, 44, 0.2);
 }
 body.dot-light .vignette {
   background: linear-gradient(
