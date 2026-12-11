@@ -165,11 +165,14 @@
   to   { transform: translate3d(-8vw, -6vh, 0) scale(1.12); }
 }
 
-/* ── Canvas 星野容器（starfield2d.ts 降级路径绘制）── */
+/* ── Canvas 星野容器（starfield2d.ts 降级路径绘制；首页点阵共用）── */
 .bg-stars {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: 0;
+  display: block;
   pointer-events: none;
 }
 
@@ -204,6 +207,143 @@
     rgba(3, 5, 12, 0.62) 100%
   );
 }
+/* 首页点阵铺满视口。暗角只压一点字的对比，不另加框。 */
+body.dot-sky .bg-stars {
+  background: #060a14;
+}
+body.dot-sky .vignette {
+  background:
+    linear-gradient(180deg, rgba(4, 7, 16, 0.34), rgba(4, 7, 16, 0.5) 16%, rgba(4, 7, 16, 0.46) 78%, rgba(4, 7, 16, 0.58));
+}
+/* 浅色点阵（白天 / 海 / 花）：正文改成深色，导航和玻璃卡片仍用原来的浅字。 */
+body.dot-light {
+  color: #1b2a3a;
+  --text: #1b2a3a;
+  --text-dim: #3d5168;
+  --muted: #5c7086;
+  --gold: #8a5a22;
+  --gold-deep: #6e4518;
+  --gold-soft: rgba(138, 90, 34, 0.55);
+  --cyan: #0f6f7c;
+}
+body.dot-light .site-nav-pill,
+body.dot-light .nav-burger,
+body.dot-light .site-menu,
+body.dot-light .glass-card,
+body.dot-light .glass-panel,
+body.dot-light .glassmorphism,
+body.dot-light .journey-graph,
+body.dot-light .fab {
+  --text: #edf1f9;
+  --text-dim: #d7e0ec;
+  --muted: #a9b3c8;
+  --gold: #e6c98f;
+  --gold-deep: #b8936d;
+  --gold-soft: rgba(230, 201, 143, 0.55);
+  --cyan: #8adbe8;
+}
+body.dot-light .page {
+  color: #121a24;
+  text-shadow:
+    0 0 1px #fff,
+    0 0 10px rgba(255, 255, 255, 0.92);
+}
+body.dot-light .site-nav,
+body.dot-light .nav-burger,
+body.dot-light .site-menu,
+body.dot-light .fab,
+body.dot-light .glass-card,
+body.dot-light .glass-panel,
+body.dot-light .glassmorphism,
+body.dot-light .journey-graph,
+body.dot-light .btn {
+  text-shadow: none;
+}
+body.dot-light .hero-title .grad {
+  background: none !important;
+  -webkit-text-fill-color: #10202c !important;
+  color: #10202c !important;
+}
+body.dot-light .stat-num.text-gold-grad {
+  background: none !important;
+  -webkit-text-fill-color: #6a3e10 !important;
+  color: #6a3e10 !important;
+}
+body.dot-light .btn-gold {
+  background: linear-gradient(120deg, #e6c98f, #b8936d);
+  color: #191206;
+}
+body.dot-light [class*='text-genshin-light'] {
+  color: #1a2836 !important;
+}
+body.dot-light :is(.glass-card, .glass-panel, .glassmorphism, .journey-graph, .site-menu) [class*='text-genshin-light'] {
+  color: #edf1f9 !important;
+}
+body.dot-light :is(.glass-card, .glass-panel, .glassmorphism, .journey-graph) .text-muted {
+  color: #a9b3c8 !important;
+}
+body.dot-light :is(.glass-card, .glass-panel, .glassmorphism, .journey-graph) .text-genshin-cyan {
+  color: #8adbe8 !important;
+}
+body.dot-light .text-genshin-cyan,
+body.dot-light .hero-kicker,
+body.dot-light .stat-label,
+body.dot-light .text-muted,
+body.dot-light .hero-socials-label,
+body.dot-light .section-title,
+body.dot-light .section-title .en,
+body.dot-light .section-coord,
+body.dot-light .marquee-item,
+body.dot-light .footer-copy,
+body.dot-light .footer-sign,
+body.dot-light .log-chip,
+body.dot-light .log-chip-date,
+body.dot-light .log-chips-head {
+  color: #1a2836 !important;
+}
+body.dot-light .hero-social {
+  color: #1a2836;
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(16, 32, 44, 0.2);
+}
+/* 海面的浪峰是白的，大范围白描边会把字冲淡。这里改成近黑字加一圈细白边。 */
+body.dot-light.dot-sea .page {
+  color: #0c1218;
+  text-shadow:
+    1px 0 0 #fff,
+    -1px 0 0 #fff,
+    0 1px 0 #fff,
+    0 -1px 0 #fff;
+}
+body.dot-light.dot-sea [class*='text-genshin-light'],
+body.dot-light.dot-sea .text-muted,
+body.dot-light.dot-sea .text-genshin-cyan,
+body.dot-light.dot-sea .hero-kicker,
+body.dot-light.dot-sea .stat-label,
+body.dot-light.dot-sea .hero-socials-label {
+  color: #0c1218 !important;
+}
+body.dot-light.dot-sea .stat-num.text-gold-grad {
+  background: none !important;
+  -webkit-text-fill-color: #0c1218 !important;
+  color: #0c1218 !important;
+}
+body.dot-light .vignette {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22),
+    transparent 16%,
+    transparent 82%,
+    rgba(255, 255, 255, 0.14)
+  );
+}
+body.dot-light .aurora {
+  opacity: 0.22;
+  mix-blend-mode: soft-light;
+}
+body.dot-day .bg-stars { background: #d5eaf8; }
+body.dot-sea .bg-stars { background: #b7d4ea; }
+body.dot-flowers .bg-stars { background: #f6e4ea; }
 
 /* ══════════════════════════════════════════════════════════════════════════
    加载动画
