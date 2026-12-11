@@ -306,6 +306,28 @@ body.dot-light .hero-social {
   background: rgba(255, 255, 255, 0.55);
   border-color: rgba(16, 32, 44, 0.2);
 }
+/* 海面的浪峰是白的，大范围白描边会把字冲淡。这里改成近黑字加一圈细白边。 */
+body.dot-light.dot-sea .page {
+  color: #0c1218;
+  text-shadow:
+    1px 0 0 #fff,
+    -1px 0 0 #fff,
+    0 1px 0 #fff,
+    0 -1px 0 #fff;
+}
+body.dot-light.dot-sea [class*='text-genshin-light'],
+body.dot-light.dot-sea .text-muted,
+body.dot-light.dot-sea .text-genshin-cyan,
+body.dot-light.dot-sea .hero-kicker,
+body.dot-light.dot-sea .stat-label,
+body.dot-light.dot-sea .hero-socials-label {
+  color: #0c1218 !important;
+}
+body.dot-light.dot-sea .stat-num.text-gold-grad {
+  background: none !important;
+  -webkit-text-fill-color: #0c1218 !important;
+  color: #0c1218 !important;
+}
 body.dot-light .vignette {
   background: linear-gradient(
     180deg,
