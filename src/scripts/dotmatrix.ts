@@ -319,7 +319,7 @@ function sample(u: number, v: number, ix: number, iy: number, t: number, sweep: 
   const sinceShower = t - showerAnchor;
   if (sinceShower >= 0 && sinceShower < 5.2) {
     for (let i = 0; i < SHOWER_SLOPES.length; i++) {
-      meteor += meteorGlow(u, v, t, -showerAnchor + i * 0.28, SHOWER_SLOPES[i]);
+      meteor += meteorGlow(u, v, t, -showerAnchor - i * 0.35, SHOWER_SLOPES[i]);
     }
   }
   r += meteor * 1;
