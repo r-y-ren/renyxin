@@ -259,20 +259,31 @@ body.dot-light .journey-graph,
 body.dot-light .btn {
   text-shadow: none;
 }
-body.dot-light .hero-title .grad,
-body.dot-light .text-gold-grad,
-body.dot-light .text-genshin-gradient {
+body.dot-light .hero-title .grad {
   background: none !important;
   -webkit-text-fill-color: #10202c !important;
   color: #10202c !important;
 }
-body.dot-light .text-gold-grad,
-body.dot-light .text-genshin-gradient {
+body.dot-light .stat-num.text-gold-grad {
+  background: none !important;
   -webkit-text-fill-color: #6a3e10 !important;
   color: #6a3e10 !important;
 }
+body.dot-light .btn-gold {
+  background: linear-gradient(120deg, #e6c98f, #b8936d);
+  color: #191206;
+}
 body.dot-light [class*='text-genshin-light'] {
   color: #1a2836 !important;
+}
+body.dot-light :is(.glass-card, .glass-panel, .glassmorphism, .journey-graph, .site-menu) [class*='text-genshin-light'] {
+  color: #edf1f9 !important;
+}
+body.dot-light :is(.glass-card, .glass-panel, .glassmorphism, .journey-graph) .text-muted {
+  color: #a9b3c8 !important;
+}
+body.dot-light :is(.glass-card, .glass-panel, .glassmorphism, .journey-graph) .text-genshin-cyan {
+  color: #8adbe8 !important;
 }
 body.dot-light .text-genshin-cyan,
 body.dot-light .hero-kicker,
